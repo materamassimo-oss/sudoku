@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sudoku - Gioco Completo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #e0f2fe 0%, #c7d2fe 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: #312e81;
+            font-size: 2.5rem;
+            margin-bottom: 30px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .panel {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .difficulty-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 16px;
+        }
+
+        .btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-facile {
+            background: #22c55e;
+            color: white;
+        }
+
+        .btn-medio {
+            background: #eab308;
+            color: white;
+        }
+
+        .btn-difficile {
+            background: #ef4444;
+            color: white;
+        }
+
+        .btn-gray {
+            background: #e5e7eb;
+            color: #374151;
+        }
+
+        .btn-indigo {
+            background: #6366f1;
+            color: white;
+        }
+
+        .btn-yellow {
+            background: #eab308;
+            color: white;
+        }
+
+        .btn-red {
+            background: #ef4444;
+            color: white;
+        }
+
+        .btn-purple {
+            background: #a855f7;
+            color: white;
+        }
+
+        .btn-active {
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.3);
+        }
+
+        .rules {
+            display: none;
+            margin-top: 20px;
+        }
+
+        .rules.show {
+            display: block;
+        }
+
+        .rules h2 {
+            color: #312e81;
+            margin-bottom: 15px;
+            font-size: 1.5rem;
+        }
+
+        .rules ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        .rules li {
+            padding: 10px;
+            margin-bottom: 8px;
+            background: #f3f4f6;
+            border-radius: 6px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .rules li strong {
+            color: #6366f1;
+        }
+
+        .board-container {
+            display: flex;
+            justify-content: center;
+            margin: 20px 0;
+        }
+
+        .sudoku-grid {
+            display: grid;
+            grid-template-columns: repeat(9, 1fr);
+            border: 4px solid #312e81;
+            background: white;
+            width: fit-content;
+        }
+
+        .cell {
+            width: 45px;
+            height: 45px;
+            border: 1px solid #d1d5db;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .cell:hover:not(.initial):not(.completed) {
+            background: #dbeafe;
+        }
+
+        .cell.initial {
+            background: #e0e7ff;
+            color: #312e81;
+            cursor: default;
+        }
+
+        .cell.user {
+            background: white;
+            color: #2563eb;
+        }
+
+        .cell.selected {
+            background: #fef08a;
+        }
+
+        .cell.error {
+            background: #fee2e2;
+            color: #dc2626;
+        }
+
+        .cell.thick-right {
+            border-right: 3px solid #312e81;
+        }
+
+        .cell.thick-bottom {
+            border-bottom: 3px solid #312e81;
+        }
+
+        .completed-message {
+            display: none;
+            background: #d1fae5;
+            border: 2px solid #22c55e;
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .completed-message.show {
+            display: block;
+        }
+
+        .completed-message h2 {
+            color: #15803d;
+            font-size: 1.8rem;
+            margin-bottom: 10px;
+        }
+
+        .completed-message p {
+            color: #166534;
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .number-pad {
+            display: grid;
+            grid-template-columns: repeat(9, 1fr);
+            gap: 8px;
+            margin-top: 20px;
+        }
+
+        .number-btn {
+            padding: 15px;
+            background: #6366f1;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .number-btn:hover:not(:disabled) {
+            background: #4f46e5;
+            transform: scale(1.05);
+        }
+
+        .number-btn:disabled {
+            background: #e5e7eb;
+            color: #9ca3af;
+            cursor: not-allowed;
+        }
+
+        .info {
+            text-align: center;
+            color: #6b7280;
+            font-size: 14px;
+            margin-top: 15px;
+        }
+
+        .info p {
+            margin: 5px 0;
+        }
+
+        @media (max-width: 600px) {
+            .cell {
+                width: 35px;
+                height: 35px;
+                font-size: 16px;
+            }
+
+            h1 {
+                font-size: 2rem;
+            }
+
+            .btn {
+                padding: 10px 20px;
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎯 Sudoku</h1>
+
+        <!-- Pannello controlli superiori -->
+        <div class="panel">
+            <div class="difficulty-buttons">
+                <button class="btn btn-facile" onclick="changeDifficulty('facile')">Facile</button>
+                <button class="btn btn-medio btn-active" onclick="changeDifficulty('medio')">Medio</button>
+                <button class="btn btn-difficile" onclick="changeDifficulty('difficile')">Difficile</button>
+                <button class="btn btn-indigo" onclick="toggleRules()" style="margin-left: auto;">📋 Regole</button>
+            </div>
+
+            <div class="rules" id="rules">
+                <h2>📋 Regole del Sudoku</h2>
+                <ul>
+                    <li>
+                        <strong>1.</strong>
+                        <span>Ogni <strong>riga</strong> deve contenere i numeri da 1 a 9 senza ripetizioni</span>
+                    </li>
+                    <li>
+                        <strong>2.</strong>
+                        <span>Ogni <strong>colonna</strong> deve contenere i numeri da 1 a 9 senza ripetizioni</span>
+                    </li>
+                    <li>
+                        <strong>3.</strong>
+                        <span>Ogni <strong>riquadro 3×3</strong> deve contenere i numeri da 1 a 9 senza ripetizioni</span>
+                    </li>
+                    <li>
+                        <strong>💡</strong>
+                        <span>Usa i suggerimenti con parsimonia per risolvere celle difficili</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Messaggio completamento -->
+        <div class="completed-message" id="completedMessage">
+            <h2>🎉 Complimenti! Hai completato il Sudoku!</h2>
+            <p>Premi "Nuovo Gioco" per un'altra sfida!</p>
+        </div>
+
+        <!-- Griglia Sudoku -->
+        <div class="panel">
+            <div class="board-container">
+                <div class="sudoku-grid" id="sudokuGrid"></div>
+            </div>
+        </div>
+
+        <!-- Pulsanti azione -->
+        <div class="panel">
+            <div class="controls">
+                <button class="btn btn-indigo" onclick="newGame()">🔄 Nuovo Gioco</button>
+                <button class="btn btn-yellow" id="hintBtn" onclick="useHint()">💡 Suggerimento (<span id="hintsLeft">3</span>)</button>
+                <button class="btn btn-red" id="clearBtn" onclick="clearCell()">🗑️ Cancella</button>
+                <button class="btn btn-purple" id="errorBtn" onclick="toggleErrors()">👁️ <span id="errorBtnText">Nascondi Errori</span></button>
+            </div>
+
+            <!-- Tastiera numerica -->
+            <div class="number-pad" id="numberPad">
+                <button class="number-btn" onclick="handleNumberInput(1)">1</button>
+                <button class="number-btn" onclick="handleNumberInput(2)">2</button>
+                <button class="number-btn" onclick="handleNumberInput(3)">3</button>
+                <button class="number-btn" onclick="handleNumberInput(4)">4</button>
+                <button class="number-btn" onclick="handleNumberInput(5)">5</button>
+                <button class="number-btn" onclick="handleNumberInput(6)">6</button>
+                <button class="number-btn" onclick="handleNumberInput(7)">7</button>
+                <button class="number-btn" onclick="handleNumberInput(8)">8</button>
+                <button class="number-btn" onclick="handleNumberInput(9)">9</button>
+            </div>
+
+            <div class="info">
+                <p>Seleziona una cella vuota e clicca un numero per inserirlo</p>
+                <p>Le celle rosse indicano errori (duplicati in riga, colonna o riquadro)</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let board = [];
+        let solution = [];
+        let initialBoard = [];
+        let selectedCell = null;
+        let errors = [];
+        let difficulty = 'medio';
+        let hints = 3;
+        let completed = false;
+        let showErrors = true;
+
+        // Genera una soluzione valida per il Sudoku
+        function generateSolution() {
+            const board = Array(9).fill(null).map(() => Array(9).fill(0));
+            
+            function isValid(board, row, col, num) {
+                // Controlla riga
+                for (let x = 0; x < 9; x++) {
+                    if (board[row][x] === num) return false;
+                }
+                
+                // Controlla colonna
+                for (let x = 0; x < 9; x++) {
+                    if (board[x][col] === num) return false;
+                }
+                
+                // Controlla box 3x3
+                const startRow = row - row % 3;
+                const startCol = col - col % 3;
+                for (let i = 0; i < 3; i++) {
+                    for (let j = 0; j < 3; j++) {
+                        if (board[i + startRow][j + startCol] === num) return false;
+                    }
+                }
+                
+                return true;
+            }
+            
+            function solve(board) {
+                for (let row = 0; row < 9; row++) {
+                    for (let col = 0; col < 9; col++) {
+                        if (board[row][col] === 0) {
+                            const numbers = [1, 2, 3, 4, 5, 6, 7, 8, 9].sort(() => Math.random() - 0.5);
+                            for (let num of numbers) {
+                                if (isValid(board, row, col, num)) {
+                                    board[row][col] = num;
+                                    if (solve(board)) return true;
+                                    board[row][col] = 0;
+                                }
+                            }
+                            return false;
+                        }
+                    }
+                }
+                return true;
+            }
+            
+            solve(board);
+            return board;
+        }
+
+        // Crea un puzzle rimuovendo numeri
+        function createPuzzle(solution, difficulty) {
+            const puzzle = solution.map(row => [...row]);
+            const cellsToRemove = {
+                'facile': 35,
+                'medio': 45,
+                'difficile': 55
+            }[difficulty];
+            
+            let removed = 0;
+            while (removed < cellsToRemove) {
+                const row = Math.floor(Math.random() * 9);
+                const col = Math.floor(Math.random() * 9);
+                if (puzzle[row][col] !== 0) {
+                    puzzle[row][col] = 0;
+                    removed++;
+                }
+            }
+            
+            return puzzle;
+        }
+
+        // Inizializza nuovo gioco
+        function newGame() {
+            solution = generateSolution();
+            board = createPuzzle(solution, difficulty);
+            initialBoard = board.map(row => [...row]);
+            selectedCell = null;
+            errors = [];
+            completed = false;
+            hints = 3;
+            
+            document.getElementById('hintsLeft').textContent = hints;
+            document.getElementById('completedMessage').classList.remove('show');
+            
+            renderBoard();
+            updateButtons();
+        }
+
+        // Renderizza la griglia
+        function renderBoard() {
+            const grid = document.getElementById('sudokuGrid');
+            grid.innerHTML = '';
+            
+            for (let row = 0; row < 9; row++) {
+                for (let col = 0; col < 9; col++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    
+                    const isInitial = initialBoard[row][col] !== 0;
+                    const isSelected = selectedCell && selectedCell[0] === row && selectedCell[1] === col;
+                    const hasError = showErrors && errors.includes(`${row}-${col}`);
+                    
+                    if (isInitial) {
+                        cell.classList.add('initial');
+                    } else {
+                        cell.classList.add('user');
+                    }
+                    
+                    if (isSelected) {
+                        cell.classList.add('selected');
+                    }
+                    
+                    if (hasError) {
+                        cell.classList.add('error');
+                    }
+                    
+                    if ((col + 1) % 3 === 0 && col !== 8) {
+                        cell.classList.add('thick-right');
+                    }
+                    
+                    if ((row + 1) % 3 === 0 && row !== 8) {
+                        cell.classList.add('thick-bottom');
+                    }
+                    
+                    if (completed) {
+                        cell.classList.add('completed');
+                    }
+                    
+                    cell.textContent = board[row][col] !== 0 ? board[row][col] : '';
+                    cell.onclick = () => selectCell(row, col);
+                    
+                    grid.appendChild(cell);
+                }
+            }
+        }
+
+        // Seleziona una cella
+        function selectCell(row, col) {
+            if (completed) return;
+            selectedCell = [row, col];
+            renderBoard();
+            updateButtons();
+        }
+
+        // Gestisci input numero
+        function handleNumberInput(num) {
+            if (!selectedCell || completed) return;
+            const [row, col] = selectedCell;
+            
+            if (initialBoard[row][col] !== 0) return;
+            
+            board[row][col] = num;
+            checkErrors();
+            checkCompletion();
+            renderBoard();
+        }
+
+        // Controlla errori
+        function checkErrors() {
+            const newErrors = [];
+            
+            for (let row = 0; row < 9; row++) {
+                for (let col = 0; col < 9; col++) {
+                    if (board[row][col] === 0) continue;
+                    
+                    // Controlla duplicati nella riga
+                    for (let c = 0; c < 9; c++) {
+                        if (c !== col && board[row][c] === board[row][col] && board[row][c] !== 0) {
+                            newErrors.push(`${row}-${col}`);
+                            break;
+                        }
+                    }
+                    
+                    // Controlla duplicati nella colonna
+                    for (let r = 0; r < 9; r++) {
+                        if (r !== row && board[r][col] === board[row][col] && board[r][col] !== 0) {
+                            newErrors.push(`${row}-${col}`);
+                            break;
+                        }
+                    }
+                    
+                    // Controlla duplicati nel box 3x3
+                    const startRow = row - row % 3;
+                    const startCol = col - col % 3;
+                    for (let i = 0; i < 3; i++) {
+                        for (let j = 0; j < 3; j++) {
+                            const r = i + startRow;
+                            const c = j + startCol;
+                            if ((r !== row || c !== col) && board[r][c] === board[row][col] && board[r][c] !== 0) {
+                                newErrors.push(`${row}-${col}`);
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+            
+            errors = [...new Set(newErrors)];
+        }
+
+        // Controlla se completato
+        function checkCompletion() {
+            for (let row = 0; row < 9; row++) {
+                for (let col = 0; col < 9; col++) {
+                    if (board[row][col] === 0) return;
+                    if (board[row][col] !== solution[row][col]) return;
+                }
+            }
+            completed = true;
+            document.getElementById('completedMessage').classList.add('show');
+            updateButtons();
+        }
+
+        // Usa un suggerimento
+        function useHint() {
+            if (hints <= 0 || completed) return;
+            
+            const emptyCells = [];
+            for (let row = 0; row < 9; row++) {
+                for (let col = 0; col < 9; col++) {
+                    if (board[row][col] === 0) {
+                        emptyCells.push([row, col]);
+                    }
+                }
+            }
+            
+            if (emptyCells.length === 0) return;
+            
+            const [row, col] = emptyCells[Math.floor(Math.random() * emptyCells.length)];
+            board[row][col] = solution[row][col];
+            hints--;
+            
+            document.getElementById('hintsLeft').textContent = hints;
+            checkErrors();
+            checkCompletion();
+            renderBoard();
+            updateButtons();
+        }
+
+        // Cancella cella selezionata
+        function clearCell() {
+            if (!selectedCell || completed) return;
+            const [row, col] = selectedCell;
+            if (initialBoard[row][col] !== 0) return;
+            
+            board[row][col] = 0;
+            checkErrors();
+            renderBoard();
+        }
+
+        // Cambia difficoltà
+        function changeDifficulty(newDifficulty) {
+            difficulty = newDifficulty;
+            
+            // Aggiorna pulsanti difficoltà
+            document.querySelectorAll('.difficulty-buttons .btn').forEach(btn => {
+                btn.classList.remove('btn-active');
+            });
+            
+            event.target.classList.add('btn-active');
+            
+            newGame();
+        }
+
+        // Toggle regole
+        function toggleRules() {
+            document.getElementById('rules').classList.toggle('show');
+        }
+
+        // Toggle visualizzazione errori
+        function toggleErrors() {
+            showErrors = !showErrors;
+            document.getElementById('errorBtnText').textContent = showErrors ? 'Nascondi Errori' : 'Mostra Errori';
+            renderBoard();
+        }
+
+        // Aggiorna stato pulsanti
+        function updateButtons() {
+            const hintBtn = document.getElementById('hintBtn');
+            const clearBtn = document.getElementById('clearBtn');
+            const numberButtons = document.querySelectorAll('.number-btn');
+            
+            hintBtn.disabled = hints <= 0 || completed;
+            clearBtn.disabled = !selectedCell || completed;
+            
+            numberButtons.forEach(btn => {
+                btn.disabled = !selectedCell || completed;
+            });
+        }
+
+        // Supporto tastiera
+        document.addEventListener('keydown', (e) => {
+            if (completed) return;
+            
+            const key = e.key;
+            
+            if (key >= '1' && key <= '9') {
+                handleNumberInput(parseInt(key));
+            } else if (key === 'Backspace' || key === 'Delete') {
+                clearCell();
+            } else if (selectedCell) {
+                const [row, col] = selectedCell;
+                
+                if (key === 'ArrowUp' && row > 0) {
+                    selectCell(row - 1, col);
+                } else if (key === 'ArrowDown' && row < 8) {
+                    selectCell(row + 1, col);
+                } else if (key === 'ArrowLeft' && col > 0) {
+                    selectCell(row, col - 1);
+                } else if (key === 'ArrowRight' && col < 8) {
+                    selectCell(row, col + 1);
+                }
+            }
+        });
+
+        // Inizializza gioco al caricamento
+        window.onload = () => {
+            newGame();
+        };
+    </script>
+</body>
+</html>

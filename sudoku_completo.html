@@ -1,0 +1,1553 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sudoku - Livelli Progressivi</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #e0f2fe 0%, #c7d2fe 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: #312e81;
+            font-size: 2.5rem;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .panel {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .level-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .current-level {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #312e81;
+        }
+
+        .level-badge {
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        .badge-facile {
+            background: #dcfce7;
+            color: #15803d;
+        }
+
+        .badge-medio {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .badge-difficile {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .badge-esperto {
+            background: #e0e7ff;
+            color: #3730a3;
+        }
+
+        .stats {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .stat-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 1.1rem;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 30px;
+            background: #e5e7eb;
+            border-radius: 15px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #22c55e 0%, #16a34a 100%);
+            transition: width 0.5s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+
+        .levels-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .level-card {
+            background: white;
+            border: 3px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .level-card:hover:not(.locked) {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+        }
+
+        .level-card.current {
+            border-color: #6366f1;
+            background: #eef2ff;
+        }
+
+        .level-card.completed {
+            border-color: #22c55e;
+            background: #f0fdf4;
+        }
+
+        .level-card.locked {
+            opacity: 0.5;
+            cursor: not-allowed;
+            background: #f3f4f6;
+        }
+
+        .level-number {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #312e81;
+            margin-bottom: 5px;
+        }
+
+        .level-stars {
+            font-size: 1.2rem;
+            margin-top: 5px;
+        }
+
+        .lock-icon {
+            font-size: 2rem;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 16px;
+        }
+
+        .btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-indigo {
+            background: #6366f1;
+            color: white;
+        }
+
+        .btn-yellow {
+            background: #eab308;
+            color: white;
+        }
+
+        .btn-red {
+            background: #ef4444;
+            color: white;
+        }
+
+        .btn-purple {
+            background: #a855f7;
+            color: white;
+        }
+
+        .btn-green {
+            background: #22c55e;
+            color: white;
+        }
+
+        .btn-orange {
+            background: #f97316;
+            color: white;
+        }
+
+        .btn-cyan {
+            background: #06b6d4;
+            color: white;
+        }
+
+        .btn-pink {
+            background: #ec4899;
+            color: white;
+        }
+
+        .btn-teal {
+            background: #14b8a6;
+            color: white;
+        }
+
+        .btn.notes-active {
+            background: #ec4899;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                box-shadow: 0 0 0 0 rgba(236, 72, 153, 0.7);
+            }
+            50% {
+                box-shadow: 0 0 0 10px rgba(236, 72, 153, 0);
+            }
+        }
+
+        .board-container {
+            display: flex;
+            justify-content: center;
+            margin: 20px 0;
+        }
+
+        .sudoku-grid {
+            display: grid;
+            grid-template-columns: repeat(9, 1fr);
+            border: 4px solid #312e81;
+            background: white;
+            width: fit-content;
+        }
+
+        .cell {
+            width: 45px;
+            height: 45px;
+            border: 1px solid #d1d5db;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .cell:hover:not(.initial):not(.completed) {
+            background: #dbeafe;
+        }
+
+        .cell.initial {
+            background: #e0e7ff;
+            color: #312e81;
+            cursor: default;
+        }
+
+        .cell.user {
+            background: white;
+            color: #2563eb;
+        }
+
+        .cell.selected {
+            background: #fef08a !important;
+        }
+
+        .cell.error {
+            background: #fee2e2;
+            color: #dc2626;
+        }
+
+        /* Nuove classi per evidenziazione intelligente */
+        .cell.highlight-same-number {
+            background: #dbeafe !important;
+        }
+
+        .cell.highlight-row-col {
+            background: #f3f4f6 !important;
+        }
+
+        .cell.highlight-box {
+            background: #fef3c7 !important;
+        }
+
+        .cell.thick-right {
+            border-right: 3px solid #312e81;
+        }
+
+        .cell.thick-bottom {
+            border-bottom: 3px solid #312e81;
+        }
+
+        /* Stile per le note */
+        .notes-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            width: 100%;
+            height: 100%;
+            padding: 2px;
+        }
+
+        .note-cell {
+            font-size: 9px;
+            color: #6b7280;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: normal;
+        }
+
+        .completed-message {
+            display: none;
+            background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+            border: 3px solid #22c55e;
+            border-radius: 12px;
+            padding: 30px;
+            text-align: center;
+            margin-bottom: 20px;
+            animation: slideIn 0.5s ease;
+        }
+
+        .completed-message.show {
+            display: block;
+        }
+
+        .completed-message h2 {
+            color: #15803d;
+            font-size: 2rem;
+            margin-bottom: 15px;
+        }
+
+        .completed-message p {
+            color: #166534;
+            font-size: 1.1rem;
+            margin: 10px 0;
+        }
+
+        .stars-earned {
+            font-size: 3rem;
+            margin: 20px 0;
+        }
+
+        .save-notice {
+            display: none;
+            background: #dbeafe;
+            border: 2px solid #3b82f6;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+            animation: slideIn 0.3s ease;
+        }
+
+        .save-notice.show {
+            display: block;
+        }
+
+        .save-notice h3 {
+            color: #1e40af;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .save-notice p {
+            color: #1e3a8a;
+            margin-bottom: 15px;
+        }
+
+        .save-notice-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .save-indicator {
+            display: inline-block;
+            padding: 6px 12px;
+            background: #22c55e;
+            color: white;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: bold;
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .number-pad {
+            display: grid;
+            grid-template-columns: repeat(9, 1fr);
+            gap: 8px;
+            margin-top: 20px;
+        }
+
+        .number-btn {
+            padding: 15px;
+            background: #6366f1;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .number-btn:hover:not(:disabled) {
+            background: #4f46e5;
+            transform: scale(1.05);
+        }
+
+        .number-btn:disabled {
+            background: #e5e7eb;
+            color: #9ca3af;
+            cursor: not-allowed;
+        }
+
+        .timer {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #6366f1;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .info {
+            text-align: center;
+            color: #6b7280;
+            font-size: 14px;
+            margin-top: 15px;
+        }
+
+        .info p {
+            margin: 5px 0;
+        }
+
+        .view-toggle {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .view-btn {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #6366f1;
+            background: white;
+            color: #6366f1;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .view-btn.active {
+            background: #6366f1;
+            color: white;
+        }
+
+        .game-view, .levels-view {
+            display: none;
+        }
+
+        .game-view.active, .levels-view.active {
+            display: block;
+        }
+
+        .rules {
+            background: #f3f4f6;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 20px;
+        }
+
+        .rules h3 {
+            color: #312e81;
+            margin-bottom: 10px;
+        }
+
+        .rules ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        .rules li {
+            padding: 8px;
+            margin-bottom: 5px;
+            display: flex;
+            gap: 8px;
+        }
+
+        .autosave-indicator {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #22c55e;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: bold;
+            opacity: 0;
+            transition: opacity 0.3s;
+            z-index: 1000;
+        }
+
+        .autosave-indicator.show {
+            opacity: 1;
+        }
+
+        @media (max-width: 600px) {
+            .cell {
+                width: 35px;
+                height: 35px;
+                font-size: 16px;
+            }
+
+            .note-cell {
+                font-size: 7px;
+            }
+
+            h1 {
+                font-size: 2rem;
+            }
+
+            .btn {
+                padding: 10px 20px;
+                font-size: 14px;
+            }
+
+            .levels-grid {
+                grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎯 Sudoku - Livelli Progressivi</h1>
+
+        <!-- Toggle visualizzazione -->
+        <div class="view-toggle">
+            <button class="view-btn" id="levelsViewBtn" onclick="showLevelsView()">📊 Selezione Livelli</button>
+            <button class="view-btn active" id="gameViewBtn" onclick="showGameView()">🎮 Gioco</button>
+        </div>
+
+        <!-- Vista Livelli -->
+        <div class="levels-view" id="levelsView">
+            <div class="panel">
+                <h2 style="color: #312e81; margin-bottom: 20px;">🏆 Seleziona il tuo livello</h2>
+                
+                <div class="progress-bar" style="margin-bottom: 20px;">
+                    <div class="progress-fill" id="overallProgress">0%</div>
+                </div>
+
+                <!-- Notifica partita salvata -->
+                <div class="save-notice" id="savedGameNotice">
+                    <h3>💾 Partita Salvata Trovata!</h3>
+                    <p>Hai una partita in corso al <strong>Livello <span id="savedLevelNum"></span></strong> - Tempo: <strong><span id="savedTime"></span></strong></p>
+                    <div class="save-notice-buttons">
+                        <button class="btn btn-green" onclick="loadSavedGame()">▶️ Riprendi Partita</button>
+                        <button class="btn btn-red" onclick="deleteSavedGame()">🗑️ Elimina Salvataggio</button>
+                    </div>
+                </div>
+
+                <div class="levels-grid" id="levelsGrid"></div>
+
+                <div class="rules">
+                    <h3>📋 Informazioni sui Livelli</h3>
+                    <ul>
+                        <li><strong>⭐</strong> Livelli 1-10: Facile (35 celle vuote)</li>
+                        <li><strong>⭐⭐</strong> Livelli 11-20: Medio (45 celle vuote)</li>
+                        <li><strong>⭐⭐⭐</strong> Livelli 21-30: Difficile (55 celle vuote)</li>
+                        <li><strong>🔥</strong> Livelli 31-50: Esperto (60 celle vuote)</li>
+                        <li><strong>💡</strong> Completa un livello per sbloccare il successivo!</li>
+                        <li><strong>💾</strong> Il gioco si salva automaticamente!</li>
+                        <li><strong>📝</strong> Usa le note per segnarti i numeri possibili!</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Vista Gioco -->
+        <div class="game-view active" id="gameView">
+            <!-- Info livello corrente -->
+            <div class="panel">
+                <div class="level-info">
+                    <div>
+                        <div class="current-level">Livello <span id="currentLevelNum">1</span></div>
+                        <div class="level-badge" id="difficultyBadge">Facile</div>
+                    </div>
+                    <div class="stats">
+                        <div class="timer">⏱️ <span id="timer">00:00</span></div>
+                        <div class="stat-item">💡 <span id="hintsLeft">3</span></div>
+                        <div class="save-indicator" id="saveIndicator">💾 Salvato</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Messaggio completamento -->
+            <div class="completed-message" id="completedMessage">
+                <h2>🎉 Livello Completato!</h2>
+                <div class="stars-earned" id="starsEarned">⭐⭐⭐</div>
+                <p>Tempo: <span id="finalTime"></span></p>
+                <p>Suggerimenti usati: <span id="hintsUsed"></span>/3</p>
+                <div style="margin-top: 20px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+                    <button class="btn btn-green" onclick="nextLevel()">➡️ Livello Successivo</button>
+                    <button class="btn btn-indigo" onclick="retryLevel()">🔄 Riprova</button>
+                    <button class="btn btn-purple" onclick="showLevelsView()">📊 Menu Livelli</button>
+                </div>
+            </div>
+
+            <!-- Griglia Sudoku -->
+            <div class="panel">
+                <div class="board-container">
+                    <div class="sudoku-grid" id="sudokuGrid"></div>
+                </div>
+            </div>
+
+            <!-- Pulsanti azione -->
+            <div class="panel">
+                <div class="controls">
+                    <button class="btn btn-purple" onclick="showLevelsView()">📊 Menu</button>
+                    <button class="btn btn-pink" id="notesBtn" onclick="toggleNotesMode()">📝 Note</button>
+                    <button class="btn btn-teal" id="undoBtn" onclick="undo()" disabled>↩️ Undo</button>
+                    <button class="btn btn-teal" id="redoBtn" onclick="redo()" disabled>↪️ Redo</button>
+                    <button class="btn btn-orange" onclick="manualSaveGame()">💾 Salva</button>
+                    <button class="btn btn-indigo" onclick="restartLevel()">🔄 Ricomincia</button>
+                    <button class="btn btn-yellow" id="hintBtn" onclick="useHint()">💡 Hint</button>
+                    <button class="btn btn-red" id="clearBtn" onclick="clearCell()">🗑️ Cancella</button>
+                    <button class="btn btn-purple" id="errorBtn" onclick="toggleErrors()">👁️ <span id="errorBtnText">Nascondi Errori</span></button>
+                </div>
+
+                <!-- Tastiera numerica -->
+                <div class="number-pad" id="numberPad">
+                    <button class="number-btn" onclick="handleNumberInput(1)">1</button>
+                    <button class="number-btn" onclick="handleNumberInput(2)">2</button>
+                    <button class="number-btn" onclick="handleNumberInput(3)">3</button>
+                    <button class="number-btn" onclick="handleNumberInput(4)">4</button>
+                    <button class="number-btn" onclick="handleNumberInput(5)">5</button>
+                    <button class="number-btn" onclick="handleNumberInput(6)">6</button>
+                    <button class="number-btn" onclick="handleNumberInput(7)">7</button>
+                    <button class="number-btn" onclick="handleNumberInput(8)">8</button>
+                    <button class="number-btn" onclick="handleNumberInput(9)">9</button>
+                </div>
+
+                <div class="info">
+                    <p><strong>📝 Modalità Note:</strong> Clicca "Note" per inserire annotazioni piccole nelle celle</p>
+                    <p><strong>↩️ Undo/Redo:</strong> Usa Ctrl+Z e Ctrl+Shift+Z (o pulsanti) per annullare/ripetere</p>
+                    <p><strong>🔍 Evidenziazione:</strong> Seleziona una cella per vedere riga, colonna, box e numeri uguali</p>
+                    <p>Tasti: 1-9 (numeri), Frecce (muovi), Backspace/Delete (cancella), N (toggle note)</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Indicatore autosalvataggio -->
+    <div class="autosave-indicator" id="autosaveIndicator">💾 Partita salvata!</div>
+
+    <script>
+        let board = [];
+        let solution = [];
+        let initialBoard = [];
+        let notes = []; // Array 9x9 di set per le note
+        let selectedCell = null;
+        let errors = [];
+        let currentLevel = 1;
+        let hints = 3;
+        let completed = false;
+        let showErrors = true;
+        let timerInterval = null;
+        let seconds = 0;
+        let levelProgress = {};
+        let autoSaveEnabled = true;
+        let notesMode = false;
+        
+        // Sistema Undo/Redo
+        let history = [];
+        let historyIndex = -1;
+        const MAX_HISTORY = 50;
+
+        // Carica progresso salvato
+        function loadProgress() {
+            const saved = localStorage.getItem('sudokuProgress');
+            if (saved) {
+                levelProgress = JSON.parse(saved);
+            } else {
+                levelProgress = {};
+                for (let i = 1; i <= 50; i++) {
+                    levelProgress[i] = {
+                        completed: false,
+                        stars: 0,
+                        bestTime: null,
+                        unlocked: i === 1
+                    };
+                }
+            }
+        }
+
+        // Salva progresso
+        function saveProgress() {
+            localStorage.setItem('sudokuProgress', JSON.stringify(levelProgress));
+        }
+
+        // Inizializza array note
+        function initNotes() {
+            notes = [];
+            for (let i = 0; i < 9; i++) {
+                notes[i] = [];
+                for (let j = 0; j < 9; j++) {
+                    notes[i][j] = new Set();
+                }
+            }
+        }
+
+        // Salva stato nel history per undo/redo
+        function saveToHistory() {
+            // Rimuovi tutto dopo l'indice corrente
+            history = history.slice(0, historyIndex + 1);
+            
+            // Salva lo stato corrente
+            const state = {
+                board: board.map(row => [...row]),
+                notes: notes.map(row => row.map(cell => new Set(cell))),
+                errors: [...errors]
+            };
+            
+            history.push(state);
+            
+            // Limita la dimensione della history
+            if (history.length > MAX_HISTORY) {
+                history.shift();
+            } else {
+                historyIndex++;
+            }
+            
+            updateUndoRedoButtons();
+        }
+
+        // Undo
+        function undo() {
+            if (historyIndex > 0) {
+                historyIndex--;
+                restoreFromHistory();
+            }
+        }
+
+        // Redo
+        function redo() {
+            if (historyIndex < history.length - 1) {
+                historyIndex++;
+                restoreFromHistory();
+            }
+        }
+
+        // Ripristina stato dalla history
+        function restoreFromHistory() {
+            const state = history[historyIndex];
+            board = state.board.map(row => [...row]);
+            notes = state.notes.map(row => row.map(cell => new Set(cell)));
+            errors = [...state.errors];
+            
+            renderBoard();
+            updateUndoRedoButtons();
+            saveGameState();
+        }
+
+        // Aggiorna pulsanti undo/redo
+        function updateUndoRedoButtons() {
+            document.getElementById('undoBtn').disabled = historyIndex <= 0 || completed;
+            document.getElementById('redoBtn').disabled = historyIndex >= history.length - 1 || completed;
+        }
+
+        // Toggle modalità note
+        function toggleNotesMode() {
+            notesMode = !notesMode;
+            const btn = document.getElementById('notesBtn');
+            if (notesMode) {
+                btn.classList.add('notes-active');
+                btn.textContent = '📝 Note ON';
+            } else {
+                btn.classList.remove('notes-active');
+                btn.textContent = '📝 Note';
+            }
+        }
+
+        // Salva stato del gioco corrente (include note)
+        function saveGameState() {
+            if (!autoSaveEnabled || completed) return;
+            
+            const gameState = {
+                currentLevel: currentLevel,
+                board: board,
+                solution: solution,
+                initialBoard: initialBoard,
+                notes: notes.map(row => row.map(cell => Array.from(cell))), // Converti Set in Array
+                seconds: seconds,
+                hints: hints,
+                selectedCell: selectedCell,
+                errors: errors,
+                history: history.map(state => ({
+                    board: state.board,
+                    notes: state.notes.map(row => row.map(cell => Array.from(cell))),
+                    errors: state.errors
+                })),
+                historyIndex: historyIndex,
+                timestamp: new Date().toISOString()
+            };
+            
+            localStorage.setItem('sudokuSavedGame', JSON.stringify(gameState));
+            showAutoSaveIndicator();
+        }
+
+        // Carica stato del gioco salvato (include note)
+        function loadSavedGame() {
+            const saved = localStorage.getItem('sudokuSavedGame');
+            if (!saved) return false;
+            
+            try {
+                const gameState = JSON.parse(saved);
+                
+                currentLevel = gameState.currentLevel;
+                board = gameState.board;
+                solution = gameState.solution;
+                initialBoard = gameState.initialBoard;
+                notes = gameState.notes.map(row => row.map(cell => new Set(cell))); // Converti Array in Set
+                seconds = gameState.seconds;
+                hints = gameState.hints;
+                selectedCell = gameState.selectedCell;
+                errors = gameState.errors;
+                completed = false;
+                notesMode = false;
+                
+                // Ripristina history
+                if (gameState.history) {
+                    history = gameState.history.map(state => ({
+                        board: state.board,
+                        notes: state.notes.map(row => row.map(cell => new Set(cell))),
+                        errors: state.errors
+                    }));
+                    historyIndex = gameState.historyIndex;
+                }
+                
+                const difficulty = getDifficultyForLevel(currentLevel);
+                document.getElementById('currentLevelNum').textContent = currentLevel;
+                document.getElementById('difficultyBadge').textContent = difficulty.name;
+                document.getElementById('difficultyBadge').className = 'level-badge badge-' + difficulty.name.toLowerCase();
+                document.getElementById('hintsLeft').textContent = hints;
+                document.getElementById('completedMessage').classList.remove('show');
+                
+                updateTimerDisplay();
+                startTimer();
+                renderBoard();
+                updateButtons();
+                updateUndoRedoButtons();
+                showGameView();
+                
+                return true;
+            } catch (e) {
+                console.error('Errore nel caricamento della partita:', e);
+                return false;
+            }
+        }
+
+        // Controlla se esiste un gioco salvato
+        function checkSavedGame() {
+            const saved = localStorage.getItem('sudokuSavedGame');
+            if (saved) {
+                try {
+                    const gameState = JSON.parse(saved);
+                    
+                    document.getElementById('savedLevelNum').textContent = gameState.currentLevel;
+                    
+                    const mins = Math.floor(gameState.seconds / 60);
+                    const secs = gameState.seconds % 60;
+                    document.getElementById('savedTime').textContent = 
+                        `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+                    
+                    document.getElementById('savedGameNotice').classList.add('show');
+                } catch (e) {
+                    console.error('Errore nella lettura del gioco salvato:', e);
+                }
+            }
+        }
+
+        // Elimina gioco salvato
+        function deleteSavedGame() {
+            if (confirm('Sei sicuro di voler eliminare la partita salvata?')) {
+                localStorage.removeItem('sudokuSavedGame');
+                document.getElementById('savedGameNotice').classList.remove('show');
+            }
+        }
+
+        // Salvataggio manuale
+        function manualSaveGame() {
+            if (completed) {
+                alert('Partita già completata!');
+                return;
+            }
+            
+            saveGameState();
+            alert('✅ Partita salvata con successo!\n\nPuoi chiudere il browser e riprendere in qualsiasi momento.');
+        }
+
+        // Mostra indicatore autosalvataggio
+        function showAutoSaveIndicator() {
+            const indicator = document.getElementById('autosaveIndicator');
+            const saveInd = document.getElementById('saveIndicator');
+            
+            indicator.classList.add('show');
+            saveInd.style.display = 'inline-block';
+            
+            setTimeout(() => {
+                indicator.classList.remove('show');
+            }, 2000);
+        }
+
+        // Ottieni difficoltà per livello
+        function getDifficultyForLevel(level) {
+            if (level <= 10) return { name: 'Facile', cells: 35 };
+            if (level <= 20) return { name: 'Medio', cells: 45 };
+            if (level <= 30) return { name: 'Difficile', cells: 55 };
+            return { name: 'Esperto', cells: 60 };
+        }
+
+        // Genera una soluzione valida per il Sudoku
+        function generateSolution() {
+            const board = Array(9).fill(null).map(() => Array(9).fill(0));
+            
+            function isValid(board, row, col, num) {
+                for (let x = 0; x < 9; x++) {
+                    if (board[row][x] === num) return false;
+                }
+                
+                for (let x = 0; x < 9; x++) {
+                    if (board[x][col] === num) return false;
+                }
+                
+                const startRow = row - row % 3;
+                const startCol = col - col % 3;
+                for (let i = 0; i < 3; i++) {
+                    for (let j = 0; j < 3; j++) {
+                        if (board[i + startRow][j + startCol] === num) return false;
+                    }
+                }
+                
+                return true;
+            }
+            
+            function solve(board) {
+                for (let row = 0; row < 9; row++) {
+                    for (let col = 0; col < 9; col++) {
+                        if (board[row][col] === 0) {
+                            const numbers = [1, 2, 3, 4, 5, 6, 7, 8, 9].sort(() => Math.random() - 0.5);
+                            for (let num of numbers) {
+                                if (isValid(board, row, col, num)) {
+                                    board[row][col] = num;
+                                    if (solve(board)) return true;
+                                    board[row][col] = 0;
+                                }
+                            }
+                            return false;
+                        }
+                    }
+                }
+                return true;
+            }
+            
+            solve(board);
+            return board;
+        }
+
+        // Crea un puzzle rimuovendo numeri
+        function createPuzzle(solution, cellsToRemove) {
+            const puzzle = solution.map(row => [...row]);
+            
+            let removed = 0;
+            while (removed < cellsToRemove) {
+                const row = Math.floor(Math.random() * 9);
+                const col = Math.floor(Math.random() * 9);
+                if (puzzle[row][col] !== 0) {
+                    puzzle[row][col] = 0;
+                    removed++;
+                }
+            }
+            
+            return puzzle;
+        }
+
+        // Inizializza livello
+        function startLevel(level, skipSaveDelete = false) {
+            currentLevel = level;
+            const difficulty = getDifficultyForLevel(level);
+            
+            solution = generateSolution();
+            board = createPuzzle(solution, difficulty.cells);
+            initialBoard = board.map(row => [...row]);
+            initNotes();
+            selectedCell = null;
+            errors = [];
+            completed = false;
+            hints = 3;
+            seconds = 0;
+            notesMode = false;
+            history = [];
+            historyIndex = -1;
+            
+            // Salva stato iniziale nella history
+            saveToHistory();
+            
+            document.getElementById('currentLevelNum').textContent = level;
+            document.getElementById('difficultyBadge').textContent = difficulty.name;
+            document.getElementById('difficultyBadge').className = 'level-badge badge-' + difficulty.name.toLowerCase();
+            document.getElementById('hintsLeft').textContent = hints;
+            document.getElementById('completedMessage').classList.remove('show');
+            document.getElementById('saveIndicator').style.display = 'none';
+            document.getElementById('notesBtn').classList.remove('notes-active');
+            document.getElementById('notesBtn').textContent = '📝 Note';
+            
+            if (!skipSaveDelete) {
+                localStorage.removeItem('sudokuSavedGame');
+                document.getElementById('savedGameNotice').classList.remove('show');
+            }
+            
+            startTimer();
+            renderBoard();
+            updateButtons();
+            updateUndoRedoButtons();
+            showGameView();
+        }
+
+        // Timer
+        function startTimer() {
+            stopTimer();
+            updateTimerDisplay();
+            timerInterval = setInterval(() => {
+                seconds++;
+                updateTimerDisplay();
+                
+                if (seconds % 30 === 0) {
+                    saveGameState();
+                }
+            }, 1000);
+        }
+
+        function stopTimer() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+        }
+
+        function updateTimerDisplay() {
+            const mins = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            document.getElementById('timer').textContent = 
+                `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        // Renderizza la griglia CON evidenziazione intelligente
+        function renderBoard() {
+            const grid = document.getElementById('sudokuGrid');
+            grid.innerHTML = '';
+            
+            // Ottieni valore della cella selezionata per evidenziazione
+            let selectedValue = null;
+            if (selectedCell) {
+                const [sRow, sCol] = selectedCell;
+                selectedValue = board[sRow][sCol];
+            }
+            
+            for (let row = 0; row < 9; row++) {
+                for (let col = 0; col < 9; col++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    
+                    const isInitial = initialBoard[row][col] !== 0;
+                    const isSelected = selectedCell && selectedCell[0] === row && selectedCell[1] === col;
+                    const hasError = showErrors && errors.includes(`${row}-${col}`);
+                    
+                    // Evidenziazione intelligente
+                    if (selectedCell && !isSelected) {
+                        const [sRow, sCol] = selectedCell;
+                        
+                        // Evidenzia stesso numero
+                        if (selectedValue !== 0 && board[row][col] === selectedValue) {
+                            cell.classList.add('highlight-same-number');
+                        }
+                        // Evidenzia stessa riga o colonna
+                        else if (row === sRow || col === sCol) {
+                            cell.classList.add('highlight-row-col');
+                        }
+                        // Evidenzia stesso box 3x3
+                        else if (Math.floor(row / 3) === Math.floor(sRow / 3) && 
+                                 Math.floor(col / 3) === Math.floor(sCol / 3)) {
+                            cell.classList.add('highlight-box');
+                        }
+                    }
+                    
+                    if (isInitial) {
+                        cell.classList.add('initial');
+                    } else {
+                        cell.classList.add('user');
+                    }
+                    
+                    if (isSelected) {
+                        cell.classList.add('selected');
+                    }
+                    
+                    if (hasError) {
+                        cell.classList.add('error');
+                    }
+                    
+                    if ((col + 1) % 3 === 0 && col !== 8) {
+                        cell.classList.add('thick-right');
+                    }
+                    
+                    if ((row + 1) % 3 === 0 && row !== 8) {
+                        cell.classList.add('thick-bottom');
+                    }
+                    
+                    if (completed) {
+                        cell.classList.add('completed');
+                    }
+                    
+                    // Renderizza numero o note
+                    if (board[row][col] !== 0) {
+                        cell.textContent = board[row][col];
+                    } else if (notes[row][col].size > 0) {
+                        // Mostra le note
+                        const notesGrid = document.createElement('div');
+                        notesGrid.className = 'notes-grid';
+                        
+                        for (let n = 1; n <= 9; n++) {
+                            const noteCell = document.createElement('div');
+                            noteCell.className = 'note-cell';
+                            if (notes[row][col].has(n)) {
+                                noteCell.textContent = n;
+                            }
+                            notesGrid.appendChild(noteCell);
+                        }
+                        
+                        cell.appendChild(notesGrid);
+                    }
+                    
+                    cell.onclick = () => selectCell(row, col);
+                    
+                    grid.appendChild(cell);
+                }
+            }
+        }
+
+        // Seleziona una cella
+        function selectCell(row, col) {
+            if (completed) return;
+            selectedCell = [row, col];
+            renderBoard();
+            updateButtons();
+        }
+
+        // Gestisci input numero (con modalità note)
+        function handleNumberInput(num) {
+            if (!selectedCell || completed) return;
+            const [row, col] = selectedCell;
+            
+            if (initialBoard[row][col] !== 0) return;
+            
+            // Salva stato prima della modifica
+            saveToHistory();
+            
+            if (notesMode) {
+                // Modalità note: toggle il numero nelle note
+                if (notes[row][col].has(num)) {
+                    notes[row][col].delete(num);
+                } else {
+                    notes[row][col].add(num);
+                }
+            } else {
+                // Modalità normale: inserisci numero e cancella note
+                board[row][col] = num;
+                notes[row][col].clear();
+                checkErrors();
+                checkCompletion();
+            }
+            
+            renderBoard();
+            saveGameState();
+        }
+
+        // Controlla errori
+        function checkErrors() {
+            const newErrors = [];
+            
+            for (let row = 0; row < 9; row++) {
+                for (let col = 0; col < 9; col++) {
+                    if (board[row][col] === 0) continue;
+                    
+                    for (let c = 0; c < 9; c++) {
+                        if (c !== col && board[row][c] === board[row][col] && board[row][c] !== 0) {
+                            newErrors.push(`${row}-${col}`);
+                            break;
+                        }
+                    }
+                    
+                    for (let r = 0; r < 9; r++) {
+                        if (r !== row && board[r][col] === board[row][col] && board[r][col] !== 0) {
+                            newErrors.push(`${row}-${col}`);
+                            break;
+                        }
+                    }
+                    
+                    const startRow = row - row % 3;
+                    const startCol = col - col % 3;
+                    for (let i = 0; i < 3; i++) {
+                        for (let j = 0; j < 3; j++) {
+                            const r = i + startRow;
+                            const c = j + startCol;
+                            if ((r !== row || c !== col) && board[r][c] === board[row][col] && board[r][c] !== 0) {
+                                newErrors.push(`${row}-${col}`);
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+            
+            errors = [...new Set(newErrors)];
+        }
+
+        // Controlla se completato
+        function checkCompletion() {
+            for (let row = 0; row < 9; row++) {
+                for (let col = 0; col < 9; col++) {
+                    if (board[row][col] === 0) return;
+                    if (board[row][col] !== solution[row][col]) return;
+                }
+            }
+            
+            completed = true;
+            stopTimer();
+            
+            localStorage.removeItem('sudokuSavedGame');
+            document.getElementById('saveIndicator').style.display = 'none';
+            
+            const hintsUsed = 3 - hints;
+            let stars = 3;
+            if (hintsUsed >= 2) stars = 1;
+            else if (hintsUsed === 1) stars = 2;
+            
+            if (!levelProgress[currentLevel].completed || stars > levelProgress[currentLevel].stars) {
+                levelProgress[currentLevel].completed = true;
+                levelProgress[currentLevel].stars = stars;
+                
+                if (!levelProgress[currentLevel].bestTime || seconds < levelProgress[currentLevel].bestTime) {
+                    levelProgress[currentLevel].bestTime = seconds;
+                }
+                
+                if (currentLevel < 50 && levelProgress[currentLevel + 1]) {
+                    levelProgress[currentLevel + 1].unlocked = true;
+                }
+                
+                saveProgress();
+            }
+            
+            document.getElementById('starsEarned').textContent = '⭐'.repeat(stars);
+            document.getElementById('finalTime').textContent = document.getElementById('timer').textContent;
+            document.getElementById('hintsUsed').textContent = hintsUsed;
+            document.getElementById('completedMessage').classList.add('show');
+            
+            updateButtons();
+            updateUndoRedoButtons();
+        }
+
+        // Usa un suggerimento
+        function useHint() {
+            if (hints <= 0 || completed) return;
+            
+            const emptyCells = [];
+            for (let row = 0; row < 9; row++) {
+                for (let col = 0; col < 9; col++) {
+                    if (board[row][col] === 0) {
+                        emptyCells.push([row, col]);
+                    }
+                }
+            }
+            
+            if (emptyCells.length === 0) return;
+            
+            saveToHistory();
+            
+            const [row, col] = emptyCells[Math.floor(Math.random() * emptyCells.length)];
+            board[row][col] = solution[row][col];
+            notes[row][col].clear();
+            hints--;
+            
+            document.getElementById('hintsLeft').textContent = hints;
+            checkErrors();
+            checkCompletion();
+            renderBoard();
+            updateButtons();
+            saveGameState();
+        }
+
+        // Cancella cella selezionata
+        function clearCell() {
+            if (!selectedCell || completed) return;
+            const [row, col] = selectedCell;
+            if (initialBoard[row][col] !== 0) return;
+            
+            saveToHistory();
+            
+            board[row][col] = 0;
+            notes[row][col].clear();
+            checkErrors();
+            renderBoard();
+            saveGameState();
+        }
+
+        // Toggle visualizzazione errori
+        function toggleErrors() {
+            showErrors = !showErrors;
+            document.getElementById('errorBtnText').textContent = showErrors ? 'Nascondi Errori' : 'Mostra Errori';
+            renderBoard();
+        }
+
+        // Aggiorna stato pulsanti
+        function updateButtons() {
+            const hintBtn = document.getElementById('hintBtn');
+            const clearBtn = document.getElementById('clearBtn');
+            const numberButtons = document.querySelectorAll('.number-btn');
+            
+            hintBtn.disabled = hints <= 0 || completed;
+            clearBtn.disabled = !selectedCell || completed;
+            
+            numberButtons.forEach(btn => {
+                btn.disabled = !selectedCell || completed;
+            });
+        }
+
+        // Riprova livello
+        function retryLevel() {
+            startLevel(currentLevel);
+        }
+
+        // Ricomincia livello
+        function restartLevel() {
+            if (confirm('Sei sicuro di voler ricominciare il livello? Il progresso attuale andrà perso.')) {
+                startLevel(currentLevel);
+            }
+        }
+
+        // Prossimo livello
+        function nextLevel() {
+            if (currentLevel < 50 && levelProgress[currentLevel + 1] && levelProgress[currentLevel + 1].unlocked) {
+                startLevel(currentLevel + 1);
+            } else {
+                showLevelsView();
+            }
+        }
+
+        // Mostra vista livelli
+        function showLevelsView() {
+            document.getElementById('levelsView').classList.add('active');
+            document.getElementById('gameView').classList.remove('active');
+            document.getElementById('levelsViewBtn').classList.add('active');
+            document.getElementById('gameViewBtn').classList.remove('active');
+            stopTimer();
+            renderLevelsGrid();
+            updateOverallProgress();
+            checkSavedGame();
+        }
+
+        // Mostra vista gioco
+        function showGameView() {
+            document.getElementById('levelsView').classList.remove('active');
+            document.getElementById('gameView').classList.add('active');
+            document.getElementById('levelsViewBtn').classList.remove('active');
+            document.getElementById('gameViewBtn').classList.add('active');
+            if (!completed) {
+                startTimer();
+            }
+        }
+
+        // Renderizza griglia livelli
+        function renderLevelsGrid() {
+            const grid = document.getElementById('levelsGrid');
+            grid.innerHTML = '';
+            
+            for (let i = 1; i <= 50; i++) {
+                const card = document.createElement('div');
+                card.className = 'level-card';
+                
+                const progress = levelProgress[i];
+                
+                if (!progress.unlocked) {
+                    card.classList.add('locked');
+                    card.innerHTML = `
+                        <div class="lock-icon">🔒</div>
+                        <div class="level-number">${i}</div>
+                    `;
+                } else {
+                    if (progress.completed) {
+                        card.classList.add('completed');
+                    }
+                    if (i === currentLevel) {
+                        card.classList.add('current');
+                    }
+                    
+                    card.innerHTML = `
+                        <div class="level-number">${i}</div>
+                        <div class="level-stars">${'⭐'.repeat(progress.stars)}</div>
+                    `;
+                    
+                    card.onclick = () => startLevel(i);
+                }
+                
+                grid.appendChild(card);
+            }
+        }
+
+        // Aggiorna progresso generale
+        function updateOverallProgress() {
+            let completedCount = 0;
+            for (let i = 1; i <= 50; i++) {
+                if (levelProgress[i].completed) {
+                    completedCount++;
+                }
+            }
+            
+            const percentage = Math.round((completedCount / 50) * 100);
+            document.getElementById('overallProgress').style.width = percentage + '%';
+            document.getElementById('overallProgress').textContent = `${completedCount}/50 completati (${percentage}%)`;
+        }
+
+        // Supporto tastiera MIGLIORATO
+        document.addEventListener('keydown', (e) => {
+            if (completed) return;
+            
+            const key = e.key;
+            
+            // Ctrl+Z per Undo
+            if (e.ctrlKey && key === 'z' && !e.shiftKey) {
+                e.preventDefault();
+                undo();
+                return;
+            }
+            
+            // Ctrl+Shift+Z o Ctrl+Y per Redo
+            if ((e.ctrlKey && e.shiftKey && key === 'Z') || (e.ctrlKey && key === 'y')) {
+                e.preventDefault();
+                redo();
+                return;
+            }
+            
+            // N per toggle note
+            if (key === 'n' || key === 'N') {
+                e.preventDefault();
+                toggleNotesMode();
+                return;
+            }
+            
+            if (key >= '1' && key <= '9') {
+                handleNumberInput(parseInt(key));
+            } else if (key === 'Backspace' || key === 'Delete') {
+                clearCell();
+            } else if (selectedCell) {
+                const [row, col] = selectedCell;
+                
+                if (key === 'ArrowUp' && row > 0) {
+                    selectCell(row - 1, col);
+                } else if (key === 'ArrowDown' && row < 8) {
+                    selectCell(row + 1, col);
+                } else if (key === 'ArrowLeft' && col > 0) {
+                    selectCell(row, col - 1);
+                } else if (key === 'ArrowRight' && col < 8) {
+                    selectCell(row, col + 1);
+                }
+            }
+        });
+
+        // Salva quando si chiude la pagina
+        window.addEventListener('beforeunload', () => {
+            if (!completed && board.length > 0) {
+                saveGameState();
+            }
+        });
+
+        // Inizializza gioco al caricamento
+        window.onload = () => {
+            loadProgress();
+            renderLevelsGrid();
+            updateOverallProgress();
+            checkSavedGame();
+            
+            const hasSavedGame = localStorage.getItem('sudokuSavedGame');
+            if (hasSavedGame) {
+                showLevelsView();
+            } else {
+                startLevel(1);
+            }
+        };
+    </script>
+</body>
+</html>

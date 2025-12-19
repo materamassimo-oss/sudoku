@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sudoku - Gioco di Logica</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #1a2a6c);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            color: white;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+            width: 100%;
+            max-width: 800px;
+        }
+        
+        h1 {
+            font-size: 2.8rem;
+            margin-bottom: 10px;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+            color: #ffd700;
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            color: #e0e0e0;
+        }
+        
+        .game-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 30px;
+            max-width: 1200px;
+            width: 100%;
+        }
+        
+        .board-container {
+            background: rgba(25, 25, 35, 0.85);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(10px);
+        }
+        
+        .sudoku-board {
+            display: grid;
+            grid-template-columns: repeat(9, 1fr);
+            gap: 1px;
+            background: #555;
+            border: 3px solid #333;
+            border-radius: 5px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+        
+        .cell {
+            width: 50px;
+            height: 50px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #2c2c3a;
+            font-size: 24px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+            color: #fff;
+        }
+        
+        .cell:nth-child(3n):not(:nth-child(9n)) {
+            border-right: 2px solid #555;
+        }
+        
+        .cell:nth-child(n+19):nth-child(-n+27),
+        .cell:nth-child(n+46):nth-child(-n+54) {
+            border-bottom: 2px solid #555;
+        }
+        
+        .cell.fixed {
+            background: #1e1e2a;
+            color: #ffd700;
+        }
+        
+        .cell.selected {
+            background: #3a3a5a;
+            box-shadow: inset 0 0 0 2px #4a90e2;
+        }
+        
+        .cell.highlighted {
+            background: #3a3a5a;
+        }
+        
+        .cell.error {
+            color: #ff6b6b;
+        }
+        
+        .cell.same-value {
+            background: rgba(74, 144, 226, 0.2);
+        }
+        
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            width: 300px;
+        }
+        
+        .panel {
+            background: rgba(25, 25, 35, 0.85);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(10px);
+        }
+        
+        h2 {
+            color: #4a90e2;
+            margin-bottom: 15px;
+            font-size: 1.5rem;
+        }
+        
+        .number-pad {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .number-btn {
+            background: #3a3a5a;
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-size: 20px;
+            font-weight: bold;
+            padding: 15px 0;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .number-btn:hover {
+            background: #4a90e2;
+            transform: translateY(-2px);
+        }
+        
+        .action-buttons {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+        }
+        
+        .btn {
+            background: linear-gradient(to right, #4a90e2, #5e60ce);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-size: 18px;
+            font-weight: bold;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+        }
+        
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 8px rgba(0, 0, 0, 0.3);
+        }
+        
+        .btn:active {
+            transform: translateY(1px);
+        }
+        
+        .btn.solve {
+            background: linear-gradient(to right, #ff6b6b, #ff8e53);
+        }
+        
+        .btn.new-game {
+            background: linear-gradient(to right, #50c878, #3eb489);
+        }
+        
+        .difficulty {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        select {
+            padding: 12px;
+            border-radius: 8px;
+            background: #3a3a5a;
+            color: white;
+            border: 1px solid #4a90e2;
+            font-size: 16px;
+        }
+        
+        .timer {
+            text-align: center;
+            font-size: 1.8rem;
+            font-weight: bold;
+            margin: 15px 0;
+            color: #ffd700;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+        }
+        
+        .message {
+            text-align: center;
+            font-size: 1.3rem;
+            font-weight: bold;
+            margin: 15px 0;
+            min-height: 30px;
+            color: #50c878;
+        }
+        
+        .instructions {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(25, 25, 35, 0.7);
+            border-radius: 10px;
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+        
+        .instructions h3 {
+            color: #4a90e2;
+            margin-bottom: 10px;
+        }
+        
+        .instructions ul {
+            padding-left: 20px;
+        }
+        
+        .instructions li {
+            margin-bottom: 8px;
+        }
+        
+        @media (max-width: 768px) {
+            .game-container {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .controls {
+                width: 100%;
+                max-width: 480px;
+            }
+            
+            .cell {
+                width: 35px;
+                height: 35px;
+                font-size: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>SUDOKU</h1>
+        <p class="subtitle">Il classico gioco di logica e numeri</p>
+    </header>
+    
+    <div class="game-container">
+        <div class="board-container">
+            <div class="timer" id="timer">00:00</div>
+            <div class="message" id="message"></div>
+            <div class="sudoku-board" id="sudoku-board"></div>
+        </div>
+        
+        <div class="controls">
+            <div class="panel">
+                <h2>Controlli</h2>
+                <div class="number-pad">
+                    <button class="number-btn" data-number="1">1</button>
+                    <button class="number-btn" data-number="2">2</button>
+                    <button class="number-btn" data-number="3">3</button>
+                    <button class="number-btn" data-number="4">4</button>
+                    <button class="number-btn" data-number="5">5</button>
+                    <button class="number-btn" data-number="6">6</button>
+                    <button class="number-btn" data-number="7">7</button>
+                    <button class="number-btn" data-number="8">8</button>
+                    <button class="number-btn" data-number="9">9</button>
+                </div>
+                
+                <div class="action-buttons">
+                    <button class="btn new-game" id="new-game">Nuova Partita</button>
+                    <button class="btn" id="clear-cell">Cancella Cell</button>
+                    <button class="btn solve" id="solve">Risolvi</button>
+                </div>
+            </div>
+            
+            <div class="panel">
+                <h2>Difficoltà</h2>
+                <div class="difficulty">
+                    <select id="difficulty">
+                        <option value="easy">Facile</option>
+                        <option value="medium" selected>Medio</option>
+                        <option value="hard">Difficile</option>
+                        <option value="expert">Esperto</option>
+                    </select>
+                </div>
+                
+                <div class="action-buttons">
+                    <button class="btn" id="check">Controlla Soluzione</button>
+                    <button class="btn" id="hint">Suggerimento</button>
+                </div>
+            </div>
+            
+            <div class="panel instructions">
+                <h3>Istruzioni</h3>
+                <ul>
+                    <li>Clicca su una cella vuota per selezionarla</li>
+                    <li>Usa i pulsanti numerici per inserire un numero</li>
+                    <li>Ogni riga, colonna e riquadro 3x3 deve contenere tutti i numeri da 1 a 9</li>
+                    <li>Non possono esserci numeri duplicati in riga, colonna o riquadro</li>
+                    <li>Usa "Controlla Soluzione" per verificare i tuoi progressi</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class SudokuGame {
+            constructor() {
+                this.board = Array(9).fill().map(() => Array(9).fill(0));
+                this.solution = Array(9).fill().map(() => Array(9).fill(0));
+                this.fixedCells = Array(9).fill().map(() => Array(9).fill(false));
+                this.selectedCell = null;
+                this.timer = 0;
+                this.timerInterval = null;
+                this.isSolved = false;
+                
+                this.initializeBoard();
+                this.setupEventListeners();
+                this.startTimer();
+            }
+            
+            initializeBoard() {
+                const boardElement = document.getElementById('sudoku-board');
+                boardElement.innerHTML = '';
+                
+                for (let row = 0; row < 9; row++) {
+                    for (let col = 0; col < 9; col++) {
+                        const cell = document.createElement('div');
+                        cell.className = 'cell';
+                        cell.dataset.row = row;
+                        cell.dataset.col = col;
+                        cell.addEventListener('click', () => this.selectCell(row, col));
+                        boardElement.appendChild(cell);
+                    }
+                }
+                
+                this.generatePuzzle('medium');
+            }
+            
+            setupEventListeners() {
+                // Number buttons
+                document.querySelectorAll('.number-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const number = parseInt(btn.dataset.number);
+                        this.setNumber(number);
+                    });
+                });
+                
+                // Action buttons
+                document.getElementById('new-game').addEventListener('click', () => {
+                    const difficulty = document.getElementById('difficulty').value;
+                    this.generatePuzzle(difficulty);
+                });
+                
+                document.getElementById('clear-cell').addEventListener('click', () => {
+                    this.clearCell();
+                });
+                
+                document.getElementById('solve').addEventListener('click', () => {
+                    this.solvePuzzle();
+                });
+                
+                document.getElementById('check').addEventListener('click', () => {
+                    this.checkSolution();
+                });
+                
+                document.getElementById('hint').addEventListener('click', () => {
+                    this.giveHint();
+                });
+                
+                // Keyboard support
+                document.addEventListener('keydown', (e) => {
+                    if (e.key >= '1' && e.key <= '9') {
+                        this.setNumber(parseInt(e.key));
+                    } else if (e.key === 'Backspace' || e.key === 'Delete') {
+                        this.clearCell();
+                    } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || 
+                               e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+                        this.moveSelection(e.key);
+                    }
+                });
+            }
+            
+            selectCell(row, col) {
+                // Remove previous selection
+                if (this.selectedCell) {
+                    const prevCell = document.querySelector(
+                        `.cell[data-row="${this.selectedCell.row}"][data-col="${this.selectedCell.col}"]`
+                    );
+                    if (prevCell) prevCell.classList.remove('selected');
+                }
+                
+                // Highlight same values
+                this.clearHighlights();
+                if (this.board[row][col] !== 0) {
+                    this.highlightSameValues(this.board[row][col]);
+                }
+                
+                // Select new cell
+                this.selectedCell = { row, col };
+                const cell = document.querySelector(`.cell[data-row="${row}"][data-col="${col}"]`);
+                cell.classList.add('selected');
+                
+                // Highlight related cells
+                this.highlightRelatedCells(row, col);
+            }
+            
+            highlightRelatedCells(row, col) {
+                // Highlight row
+                for (let c = 0; c < 9; c++) {
+                    if (c !== col) {
+                        const cell = document.querySelector(`.cell[data-row="${row}"][data-col="${c}"]`);
+                        cell.classList.add('highlighted');
+                    }
+                }
+                
+                // Highlight column
+                for (let r = 0; r < 9; r++) {
+                    if (r !== row) {
+                        const cell = document.querySelector(`.cell[data-row="${r}"][data-col="${col}"]`);
+                        cell.classList.add('highlighted');
+                    }
+                }
+                
+                // Highlight 3x3 box
+                const boxRow = Math.floor(row / 3) * 3;
+                const boxCol = Math.floor(col / 3) * 3;
+                
+                for (let r = boxRow; r < boxRow + 3; r++) {
+                    for (let c = boxCol; c < boxCol + 3; c++) {
+                        if (r !== row || c !== col) {
+                            const cell = document.querySelector(`.cell[data-row="${r}"][data-col="${c}"]`);
+                            cell.classList.add('highlighted');
+                        }
+                    }
+                }
+            }
+            
+            clearHighlights() {
+                document.querySelectorAll('.cell').forEach(cell => {
+                    cell.classList.remove('highlighted', 'same-value');
+                });
+            }
+            
+            highlightSameValues(value) {
+                document.querySelectorAll('.cell').forEach(cell => {
+                    const row = parseInt(cell.dataset.row);
+                    const col = parseInt(cell.dataset.col);
+                    if (this.board[row][col] === value) {
+                        cell.classList.add('same-value');
+                    }
+                });
+            }
+            
+            moveSelection(direction) {
+                if (!this.selectedCell) return;
+                
+                let { row, col } = this.selectedCell;
+                
+                switch (direction) {
+                    case 'ArrowUp': row = Math.max(0, row - 1); break;
+                    case 'ArrowDown': row = Math.min(8, row + 1); break;
+                    case 'ArrowLeft': col = Math.max(0, col - 1); break;
+                    case 'ArrowRight': col = Math.min(8, col + 1); break;
+                }
+                
+                this.selectCell(row, col);
+            }
+            
+            setNumber(number) {
+                if (!this.selectedCell || this.isSolved) return;
+                
+                const { row, col } = this.selectedCell;
+                
+                // Don't allow changing fixed cells
+                if (this.fixedCells[row][col]) return;
+                
+                // Set the number
+                this.board[row][col] = number;
+                
+                // Update UI
+                const cell = document.querySelector(`.cell[data-row="${row}"][data-col="${col}"]`);
+                cell.textContent = number;
+                
+                // Check if this number creates conflicts
+                if (!this.isValidPlacement(row, col, number)) {
+                    cell.classList.add('error');
+                } else {
+                    cell.classList.remove('error');
+                }
+                
+                // Check if puzzle is solved
+                if (this.isPuzzleComplete()) {
+                    this.checkSolution();
+                }
+            }
+            
+            clearCell() {
+                if (!this.selectedCell || this.isSolved) return;
+                
+                const { row, col } = this.selectedCell;
+                
+                // Don't allow clearing fixed cells
+                if (this.fixedCells[row][col]) return;
+                
+                // Clear the cell
+                this.board[row][col] = 0;
+                
+                // Update UI
+                const cell = document.querySelector(`.cell[data-row="${row}"][data-col="${col}"]`);
+                cell.textContent = '';
+                cell.classList.remove('error');
+            }
+            
+            isValidPlacement(row, col, num) {
+                // Check row
+                for (let c = 0; c < 9; c++) {
+                    if (c !== col && this.board[row][c] === num) return false;
+                }
+                
+                // Check column
+                for (let r = 0; r < 9; r++) {
+                    if (r !== row && this.board[r][col] === num) return false;
+                }
+                
+                // Check 3x3 box
+                const boxRow = Math.floor(row / 3) * 3;
+                const boxCol = Math.floor(col / 3) * 3;
+                
+                for (let r = boxRow; r < boxRow + 3; r++) {
+                    for (let c = boxCol; c < boxCol + 3; c++) {
+                        if ((r !== row || c !== col) && this.board[r][c] === num) return false;
+                    }
+                }
+                
+                return true;
+            }
+            
+            isPuzzleComplete() {
+                for (let row = 0; row < 9; row++) {
+                    for (let col = 0; col < 9; col++) {
+                        if (this.board[row][col] === 0) return false;
+                    }
+                }
+                return true;
+            }
+            
+            checkSolution() {
+                if (this.isSolved) return;
+                
+                let isCorrect = true;
+                let hasEmpty = false;
+                
+                // Check each cell
+                for (let row = 0; row < 9; row++) {
+                    for (let col = 0; col < 9; col++) {
+                        const cell = document.querySelector(`.cell[data-row="${row}"][data-col="${col}"]`);
+                        
+                        if (this.board[row][col] === 0) {
+                            hasEmpty = true;
+                            continue;
+                        }
+                        
+                        if (this.board[row][col] !== this.solution[row][col]) {
+                            isCorrect = false;
+                            cell.classList.add('error');
+                        } else {
+                            cell.classList.remove('error');
+                        }
+                    }
+                }
+                
+                const messageElement = document.getElementById('message');
+                
+                if (hasEmpty) {
+                    messageElement.textContent = 'Ci sono celle vuote!';
+                    messageElement.style.color = '#ff6b6b';
+                } else if (isCorrect) {
+                    this.isSolved = true;
+                    this.stopTimer();
+                    messageElement.textContent = `Complimenti! Hai risolto il puzzle in ${this.formatTime(this.timer)}!`;
+                    messageElement.style.color = '#50c878';
+                } else {
+                    messageElement.textContent = 'Alcuni numeri sono errati. Controlla di nuovo!';
+                    messageElement.style.color = '#ff6b6b';
+                }
+                
+                // Clear message after 3 seconds
+                setTimeout(() => {
+                    if (!this.isSolved) {
+                        messageElement.textContent = '';
+                    }
+                }, 3000);
+            }
+            
+            giveHint() {
+                if (!this.selectedCell || this.isSolved) return;
+                
+                const { row, col } = this.selectedCell;
+                
+                // Don't give hints for fixed cells
+                if (this.fixedCells[row][col]) return;
+                
+                // Set the correct number
+                this.board[row][col] = this.solution[row][col];
+                
+                // Update UI
+                const cell = document.querySelector(`.cell[data-row="${row}"][data-col="${col}"]`);
+                cell.textContent = this.solution[row][col];
+                cell.classList.remove('error');
+                
+                // Check if puzzle is solved
+                if (this.isPuzzleComplete()) {
+                    this.checkSolution();
+                }
+            }
+            
+            generatePuzzle(difficulty) {
+                // Reset game state
+                this.isSolved = false;
+                this.timer = 0;
+                document.getElementById('timer').textContent = '00:00';
+                document.getElementById('message').textContent = '';
+                this.startTimer();
+                
+                // Create a solved board
+                this.createSolvedBoard();
+                
+                // Copy solution
+                for (let row = 0; row < 9; row++) {
+                    for (let col = 0; col < 9; col++) {
+                        this.solution[row][col] = this.board[row][col];
+                    }
+                }
+                
+                // Remove numbers based on difficulty
+                let cellsToRemove;
+                switch (difficulty) {
+                    case 'easy': cellsToRemove = 35; break;
+                    case 'medium': cellsToRemove = 45; break;
+                    case 'hard': cellsToRemove = 55; break;
+                    case 'expert': cellsToRemove = 65; break;
+                    default: cellsToRemove = 45;
+                }
+                
+                // Remove cells
+                let removed = 0;
+                while (removed < cellsToRemove) {
+                    const row = Math.floor(Math.random() * 9);
+                    const col = Math.floor(Math.random() * 9);
+                    
+                    if (this.board[row][col] !== 0) {
+                        this.board[row][col] = 0;
+                        removed++;
+                    }
+                }
+                
+                // Mark fixed cells
+                for (let row = 0; row < 9; row++) {
+                    for (let col = 0; col < 9; col++) {
+                        this.fixedCells[row][col] = this.board[row][col] !== 0;
+                    }
+                }
+                
+                // Update UI
+                this.updateBoardUI();
+                
+                // Clear selection
+                if (this.selectedCell) {
+                    const prevCell = document.querySelector(
+                        `.cell[data-row="${this.selectedCell.row}"][data-col="${this.selectedCell.col}"]`
+                    );
+                    if (prevCell) prevCell.classList.remove('selected');
+                }
+                this.selectedCell = null;
+                this.clearHighlights();
+            }
+            
+            createSolvedBoard() {
+                // Initialize empty board
+                for (let row = 0; row < 9; row++) {
+                    for (let col = 0; col < 9; col++) {
+                        this.board[row][col] = 0;
+                    }
+                }
+                
+                // Fill diagonal boxes (they are independent)
+                this.fillDiagonalBoxes();
+                
+                // Solve the rest
+                this.solveBoard();
+            }
+            
+            fillDiagonalBoxes() {
+                for (let box = 0; box < 3; box++) {
+                    this.fillBox(box * 3, box * 3);
+                }
+            }
+            
+            fillBox(startRow, startCol) {
+                const numbers = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+                this.shuffleArray(numbers);
+                
+                let index = 0;
+                for (let row = 0; row < 3; row++) {
+                    for (let col = 0; col < 3; col++) {
+                        this.board[startRow + row][startCol + col] = numbers[index++];
+                    }
+                }
+            }
+            
+            shuffleArray(array) {
+                for (let i = array.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [array[i], array[j]] = [array[j], array[i]];
+                }
+            }
+            
+            solveBoard() {
+                const emptyCell = this.findEmptyCell();
+                if (!emptyCell) return true; // Puzzle solved
+                
+                const [row, col] = emptyCell;
+                const numbers = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+                this.shuffleArray(numbers);
+                
+                for (const num of numbers) {
+                    if (this.isValidPlacement(row, col, num)) {
+                        this.board[row][col] = num;
+                        
+                        if (this.solveBoard()) {
+                            return true;
+                        }
+                        
+                        this.board[row][col] = 0; // Backtrack
+                    }
+                }
+                
+                return false; // Trigger backtracking
+            }
+            
+            findEmptyCell() {
+                for (let row = 0; row < 9; row++) {
+                    for (let col = 0; col < 9; col++) {
+                        if (this.board[row][col] === 0) {
+                            return [row, col];
+                        }
+                    }
+                }
+                return null;
+            }
+            
+            solvePuzzle() {
+                if (this.isSolved) return;
+                
+                // Copy solution to board
+                for (let row = 0; row < 9; row++) {
+                    for (let col = 0; col < 9; col++) {
+                        this.board[row][col] = this.solution[row][col];
+                    }
+                }
+                
+                // Update UI
+                this.updateBoardUI();
+                
+                // Mark as solved
+                this.isSolved = true;
+                this.stopTimer();
+                
+                const messageElement = document.getElementById('message');
+                messageElement.textContent = 'Puzzle risolto!';
+                messageElement.style.color = '#50c878';
+            }
+            
+            updateBoardUI() {
+                for (let row = 0; row < 9; row++) {
+                    for (let col = 0; col < 9; col++) {
+                        const cell = document.querySelector(`.cell[data-row="${row}"][data-col="${col}"]`);
+                        cell.textContent = this.board[row][col] !== 0 ? this.board[row][col] : '';
+                        cell.classList.remove('fixed', 'error');
+                        
+                        if (this.fixedCells[row][col]) {
+                            cell.classList.add('fixed');
+                        }
+                    }
+                }
+            }
+            
+            startTimer() {
+                this.stopTimer();
+                this.timerInterval = setInterval(() => {
+                    this.timer++;
+                    document.getElementById('timer').textContent = this.formatTime(this.timer);
+                }, 1000);
+            }
+            
+            stopTimer() {
+                if (this.timerInterval) {
+                    clearInterval(this.timerInterval);
+                    this.timerInterval = null;
+                }
+            }
+            
+            formatTime(seconds) {
+                const mins = Math.floor(seconds / 60).toString().padStart(2, '0');
+                const secs = (seconds % 60).toString().padStart(2, '0');
+                return `${mins}:${secs}`;
+            }
+        }
+        
+        // Initialize the game when the page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            new SudokuGame();
+        });
+    </script>
+</body>
+</html>
